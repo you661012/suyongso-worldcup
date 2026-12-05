@@ -2,211 +2,125 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>수용소 게임센터</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>심해 애민어짐</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bungee&family=Gothic+A1:wght@400;700;900&display=swap">
-<link rel="stylesheet" href="shared.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;700&display=swap">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
-body { overflow-y: auto; }
-.app { height: auto; min-height: 100%; padding-block: 28px 96px; }
-.wrap { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 32px; }
-header { display: grid; gap: 18px; justify-items: start; }
-.logo { font-family: var(--display); font-weight: 400; margin: 0; line-height: 0.9; }
-.logo span { display: block; animation: slam 0.55s cubic-bezier(.2,1.6,.4,1) both; }
-.logo .a { font-size: clamp(4rem, 16vw, 9rem); text-shadow: 6px 6px 0 var(--red), -6px -6px 0 var(--blue); animation-delay: 0.05s; }
-.logo .b { font-size: clamp(2rem, 8vw, 4.4rem); color: var(--gold); letter-spacing: 0.06em; animation-delay: 0.25s; }
+/* 심해 헬스장 톤: 깊은 바다색 바탕, 형광 연두(헬스장 현수막 색)는 애민어와 중요한 버튼에만. */
+:root {
+  --ink: #04161f; --wood: #0a2a38; --wood-2: #14485a; --paper: #eafaff; --muted: #8fbccb;
+  --gold: #d7f23a; --red: #e0352b; --blue: #3f7fd0;
+  --display: "Black Han Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--ink); color: var(--paper); font-family: var(--body); -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
-/* 수감자 명단: 누르면 별명이 튀어나옴 */
-.faces { display: flex; flex-wrap: wrap; gap: 8px; }
-.face {
-  position: relative; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 3px solid var(--ink-3); background-color: var(--ink-2);
-  animation: popin 0.4s cubic-bezier(.2,1.8,.4,1) both;
-}
-.face.hop { animation: hop 0.6s cubic-bezier(.3,1.6,.5,1); border-color: var(--gold); }
-.face.boing { animation: boing 0.5s cubic-bezier(.3,1.8,.5,1); border-color: var(--red); }
-@keyframes popin { from { transform: scale(0) rotate(-40deg); } }
-@keyframes hop { 30% { transform: translateY(-18px) rotate(-12deg) scale(1.15); } 60% { transform: translateY(0) rotate(6deg); } }
-@keyframes boing { 30% { transform: scale(1.5) rotate(10deg); } 60% { transform: scale(0.9) rotate(-6deg); } }
-.bubble {
-  position: fixed; z-index: 22; pointer-events: none; white-space: nowrap;
-  font-family: var(--display); font-size: 1.1rem; color: var(--ink); background: var(--paper);
-  padding: 6px 14px; border-radius: 12px; transform: translate(-50%, -100%);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4); animation: bubble 1.4s cubic-bezier(.2,1.4,.4,1) forwards;
-}
-.bubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: var(--paper); }
-@keyframes bubble { 0% { opacity: 0; translate: 0 10px; scale: 0.6; } 15% { opacity: 1; translate: 0 0; scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 -14px; } }
+/* 입장 화면 */
+#gate, #nowebgl { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--ink) 72%, transparent); text-align: center; }
+#gate form { display: grid; gap: 18px; justify-items: center; width: min(100%, 340px); }
+#gate h1 { font-family: var(--display); font-weight: 400; font-size: clamp(2.8rem, 13vw, 4.4rem); line-height: 1; margin: 0; color: var(--gold); text-shadow: 0 4px 0 #000; }
+#gate p { margin: 0; color: var(--muted); line-height: 1.6; }
+#name { width: 100%; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--wood-2); background: var(--wood); color: var(--paper); font: 700 1.1rem var(--body); text-align: center; user-select: text; -webkit-user-select: text; }
+.g-btn, #enter { font-family: var(--display); font-size: 1.1rem; padding: 12px 22px; border-radius: 999px; border: 2px solid var(--paper); background: transparent; }
+#enter, .g-btn.gold { width: 100%; font-size: 1.4rem; background: var(--gold); border-color: var(--gold); color: var(--ink); box-shadow: 0 5px 0 #6f7f14; }
+#enter:active, .g-btn.gold:active { transform: translateY(3px); box-shadow: 0 2px 0 #6f7f14; }
 
-/* 게임 목록: 오락실 선택 화면처럼 굵은 띠 */
-.games { display: grid; gap: 12px; }
-.game {
-  --c: var(--gold);
-  position: relative; overflow: hidden; isolation: isolate;
-  display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-  min-height: 132px; padding: 20px 24px;
-  border-radius: 16px; text-decoration: none; color: var(--paper);
-  background: var(--ink-2); border: 3px solid var(--ink-3);
-  transition: transform 0.25s cubic-bezier(.3,1.6,.5,1), border-color 0.2s;
-  animation: rise 0.5s cubic-bezier(.2,1.3,.4,1) both;
-}
-.game.red { --c: var(--red); } .game.blue { --c: var(--blue); }
-.game:first-child { min-height: 250px; border-color: var(--gold); }
-.game:nth-child(1) { animation-delay: 0.3s; } .game:nth-child(2) { animation-delay: 0.36s; } .game:nth-child(3) { animation-delay: 0.42s; }
-.game:nth-child(4) { animation-delay: 0.48s; } .game:nth-child(5) { animation-delay: 0.54s; } .game:nth-child(n+6) { animation-delay: 0.6s; }
-@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
-@media (hover: hover) { .game:hover { transform: translateX(8px); border-color: var(--c); } .game:hover h2 { color: var(--c); } }
-.game:active { transform: scale(0.98); }
-.game h2 {
-  font-family: var(--display); font-weight: 400; margin: 0; line-height: 1;
-  font-size: clamp(2.1rem, 7vw, 3.6rem); text-shadow: 0 2px 12px rgb(0 0 0 / 0.6); transition: color 0.2s;
-}
-.game:first-child h2 { font-size: clamp(2.8rem, 10vw, 5.2rem); }
-.game .rec { font-family: var(--arcade); font-size: 0.85rem; color: var(--c); white-space: nowrap; font-variant-numeric: tabular-nums; text-shadow: 0 1px 6px rgb(0 0 0 / 0.8); }
+/* 방 안에서 화면 위에 뜨는 것들 */
+#hud { position: fixed; z-index: 10; top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; }
+.card { background: color-mix(in srgb, var(--ink) 78%, transparent); border: 1px solid var(--wood-2); border-radius: 12px; padding: 8px 12px; }
+#petName { font-family: var(--display); color: var(--gold); font-size: 1.05rem; }
+#petCount { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 3px; background: var(--wood-2); margin-top: 5px; min-width: 150px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width 0.25s; }
+#online { font-size: 0.85rem; font-weight: 700; }
+#mode { font-size: 0.7rem; color: var(--muted); margin-top: 2px; }
+#prompt { position: fixed; z-index: 11; left: 50%; bottom: max(96px, calc(env(safe-area-inset-bottom) + 96px)); transform: translateX(-50%); white-space: nowrap; font-family: var(--display); font-size: 1.15rem; padding: 13px 24px; border-radius: 999px; border: 0; background: var(--gold); color: var(--ink); box-shadow: 0 5px 0 #6f7f14; animation: bob 1.2s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translate(-50%, -5px); } }
+#toast { position: fixed; z-index: 26; left: 50%; top: 22%; transform: translate(-50%, -10px); max-width: 90vw; text-align: center; font-family: var(--display); font-size: 1.3rem; color: var(--gold); background: color-mix(in srgb, var(--ink) 88%, transparent); border: 2px solid var(--gold); padding: 12px 20px; border-radius: 14px; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#flash { position: fixed; inset: 0; z-index: 25; background: #fff3cf; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash 0.9s ease-out; }
+@keyframes flash { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+#help { position: fixed; z-index: 9; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 0.75rem; color: var(--muted); white-space: nowrap; pointer-events: none; }
 
-/* 띠 오른쪽 그림: 왼쪽으로 갈수록 사라짐 */
-.art { position: absolute; inset: 0 0 0 38%; z-index: -1; -webkit-mask-image: linear-gradient(to right, transparent, #000 40%); mask-image: linear-gradient(to right, transparent, #000 40%); }
-.game:first-child .art { left: 0; -webkit-mask-image: linear-gradient(to top, transparent 8%, #000 60%); mask-image: linear-gradient(to top, transparent 8%, #000 60%); }
-.art.vs { display: grid; grid-template-columns: 1fr 1fr; }
-.art.vs div { background-color: var(--ink-3); }
-.art.vs div:first-child { clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); margin-right: -6%; box-shadow: inset 0 0 0 4px var(--red); }
-.art.vs div:last-child { clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); margin-left: -6%; box-shadow: inset 0 0 0 4px var(--blue); }
-.art.vs b { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) rotate(-8deg); font-family: var(--arcade); font-size: clamp(3rem, 9vw, 5rem); color: var(--gold); text-shadow: 3px 3px 0 var(--red), -3px -3px 0 var(--blue); }
-.art.holes { display: flex; gap: 14px; justify-content: flex-end; align-items: center; padding-right: 22px; }
-.art.holes div { width: 72px; height: 72px; flex: none; border-radius: 50%; border: 3px solid var(--paper); background-color: var(--ink-3); animation: peek 1.6s ease-in-out infinite; }
-.art.holes div:nth-child(2) { animation-delay: 0.5s; } .art.holes div:nth-child(3) { animation-delay: 1s; }
-@keyframes peek { 0%, 100% { transform: translateY(14px) scale(0.85); } 50% { transform: translateY(-4px) scale(1); } }
-.art.slot { display: flex; justify-content: flex-end; align-items: center; padding-right: 22px; }
-.art.slot .win { display: grid; grid-template-rows: repeat(3, 1fr); width: 104px; height: 104px; border: 4px solid var(--gold); border-radius: 8px; overflow: hidden; }
-.art.slot .win div { background-color: var(--ink-3); border-bottom: 3px solid var(--gold); }
-.art.zoom div { position: absolute; inset: 0; background-color: var(--ink-3); filter: blur(2px); animation: zoomy 5s ease-in-out infinite alternate; }
-@keyframes zoomy { from { transform: scale(2.6); } to { transform: scale(1.4); filter: blur(0); } }
-.art.run { overflow: hidden; }
-.art.run div { position: absolute; top: 18%; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--red); background-color: var(--ink-3); animation: roll 3s linear infinite; }
-.art.run div:nth-child(2) { animation-delay: 1.5s; border-color: var(--blue); top: 52%; }
-@keyframes roll { from { left: 105%; transform: rotate(0); } to { left: -20%; transform: rotate(-720deg); } }
-.art.mug { display: flex; justify-content: flex-end; align-items: stretch; padding: 14px 22px 0 0; }
-.art.mug .chart { width: 116px; background-color: #d9d4e6; background-image: repeating-linear-gradient(to bottom, transparent 0 14px, #8b84a6 14px 16px); display: flex; align-items: flex-end; justify-content: center; border-radius: 4px 4px 0 0; }
-.art.mug .chart div { width: 82px; height: 92px; background-color: var(--ink-3); }
-.art.who { display: flex; justify-content: flex-end; align-items: center; padding-right: 22px; }
-.art.who div { position: relative; width: 92px; height: 92px; border-radius: 50%; border: 4px solid var(--blue); background-color: var(--ink-3); }
-.art.who div::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; font-family: var(--display); font-size: 3.4rem; background: color-mix(in srgb, var(--ink) 50%, transparent); text-shadow: 3px 3px 0 var(--red); }
-.art.meme { display: flex; justify-content: flex-end; align-items: center; padding-right: 22px; }
-.art.meme div { width: 150px; height: 104px; border-radius: 6px; background-color: var(--ink-3); background-size: cover; background-position: center 30%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 6px; transform: rotate(3deg); box-shadow: 0 8px 20px rgb(0 0 0 / 0.5); }
-.art.meme b { font-family: var(--display); font-weight: 400; font-size: 0.95rem; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+/* 조이스틱: 터치 기기에서만 보인다 */
+#stick { position: fixed; z-index: 11; left: max(18px, env(safe-area-inset-left)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 22px)); width: 120px; height: 120px; border-radius: 50%; background: color-mix(in srgb, var(--paper) 14%, transparent); border: 2px solid color-mix(in srgb, var(--paper) 35%, transparent); display: grid; place-items: center; touch-action: none; }
+#stick i { width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, var(--paper) 70%, transparent); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) { #stick { display: none; } }
 
-@media (max-width: 640px) {
-  .art.who div { width: 74px; height: 74px; } .art.who, .art.meme { padding-right: 14px; }
-  .art.meme div { width: 124px; height: 88px; } .art.meme b { font-size: 0.8rem; }
-  .game { min-height: 112px; padding: 16px 18px; }
-  .game:first-child { min-height: 210px; }
-  .art { left: 30%; }
-  .art.holes div { width: 54px; height: 54px; } .art.holes { gap: 8px; padding-right: 14px; }
-  .art.slot .win { width: 84px; height: 84px; } .art.slot { padding-right: 14px; }
-  .art.mug { padding-right: 14px; } .art.mug .chart { width: 92px; } .art.mug .chart div { width: 66px; height: 74px; }
+/* 시점 회전 버튼: 누르고 있으면 돈다 (컴퓨터에서만 보인다) */
+#turns { position: fixed; z-index: 11; right: max(14px, env(safe-area-inset-right)); bottom: max(76px, calc(env(safe-area-inset-bottom) + 76px)); display: flex; gap: 8px; }
+#turns button { width: 52px; height: 52px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--paper) 35%, transparent); background: color-mix(in srgb, var(--ink) 70%, transparent); font-size: 1.5rem; line-height: 1; touch-action: none; }
+#turns button:active { background: var(--gold); color: var(--ink); }
+
+/* 게임: 화면 위 가운데의 구호와 오른쪽의 작은 안내판 */
+#chant { position: fixed; z-index: 12; left: 50%; top: max(86px, calc(env(safe-area-inset-top) + 86px)); transform: translateX(-50%); margin: 0; white-space: nowrap; font-family: var(--display); font-size: clamp(1.5rem, 7vw, 2.6rem); color: var(--paper); text-shadow: 0 3px 0 #000, 0 0 18px #000; pointer-events: none; }
+#chant.danger { color: var(--red); font-size: clamp(3rem, 14vw, 5rem); }
+#panel { position: fixed; z-index: 12; right: max(12px, env(safe-area-inset-right)); top: max(150px, calc(env(safe-area-inset-top) + 150px)); width: min(210px, 46vw); }
+.p-box { display: grid; gap: 8px; background: color-mix(in srgb, var(--ink) 82%, transparent); border: 1px solid var(--wood-2); border-radius: 12px; padding: 10px; }
+.p-box h2 { font-family: var(--display); font-weight: 400; font-size: 0.95rem; margin: 0; color: var(--gold); }
+.p-status { margin: 0; font-weight: 700; font-size: 0.9rem; }
+.p-row { display: grid; gap: 6px; }
+.p-row .g-btn { font-size: 0.95rem; padding: 8px 10px; width: 100%; box-shadow: none; }
+.roster { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.roster li { padding: 4px 8px; border-radius: 6px; background: var(--wood); }
+.roster li.me { outline: 1px solid var(--gold); }
+#flash.red { background: var(--red); }
+
+/* 폰(터치 기기): 조이스틱은 오른쪽 아래, 시점은 화면을 끌어서만 돌린다. 구호와 안내판은 술래를 가리지 않게 아래로 내린다. */
+@media (hover: none) {
+  #help, #turns { display: none; }
+  #stick { left: auto; right: max(18px, env(safe-area-inset-right)); }
+  body #bgm { bottom: auto; top: max(64px, calc(env(safe-area-inset-top) + 64px)); } /* 음악 버튼은 조이스틱 자리를 비켜 위로 */
+  #prompt { bottom: max(160px, calc(env(safe-area-inset-bottom) + 160px)); }
+  #chant { top: auto; bottom: max(200px, calc(env(safe-area-inset-bottom) + 200px)); }
+  #panel { top: auto; right: auto; left: max(12px, env(safe-area-inset-left)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 22px)); width: min(200px, calc(100vw - 170px)); }
+  .p-box { gap: 6px; padding: 8px; }
+  .p-box h2 { display: none; }
+  .p-row { grid-template-columns: 1fr 1fr; }
+  .roster { max-height: 104px; overflow: hidden; }
 }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <div class="wrap">
-    <header>
-      <h1 class="logo"><span class="a">수용소</span><span class="b">게임센터</span></h1>
-      <div class="faces" id="faces" aria-label="수감자 명단"></div>
-    </header>
+<canvas id="stage"></canvas>
 
-    <nav class="games">
-      <a class="game" href="worldcup.html">
-        <div class="art vs" aria-hidden="true"><div id="vsA"></div><div id="vsB"></div><b>VS</b></div>
-        <h2>수용소 월드컵</h2>
-      </a>
-      <a class="game red" href="verdict.html">
-        <div class="art mug" aria-hidden="true"><div class="chart"><div id="artMug"></div></div></div>
-        <h2>오늘의 판결</h2>
-      </a>
-      <a class="game blue" href="test.html">
-        <div class="art who" aria-hidden="true"><div id="artWho"></div></div>
-        <h2>나랑 닮은 수감자</h2>
-      </a>
-      <a class="game" href="meme.html">
-        <div class="art meme" aria-hidden="true"><div id="artMeme"><b>한 잔만 할게</b><b>3시간 후</b></div></div>
-        <h2>짤 공장</h2>
-      </a>
-      <a class="game red" href="mole.html">
-        <div class="art holes" id="artMole" aria-hidden="true"><div></div><div></div><div></div></div>
-        <h2>두더지잡기</h2><span class="rec" data-best="mole" data-unit="점"></span>
-      </a>
-      <a class="game blue" href="slot.html">
-        <div class="art slot" aria-hidden="true"><div class="win" id="artSlot"><div></div><div></div><div></div></div></div>
-        <h2>얼굴 합성 슬롯</h2>
-      </a>
-      <a class="game blue" href="zoom.html">
-        <div class="art zoom" aria-hidden="true"><div id="artZoom"></div></div>
-        <h2>초확대 누구게</h2><span class="rec" data-best="zoom" data-unit="점"></span>
-      </a>
-      <a class="game red" href="runner.html">
-        <div class="art run" id="artRun" aria-hidden="true"><div></div><div></div></div>
-        <h2>탈옥 러너</h2><span class="rec" data-best="runner" data-unit="m"></span>
-      </a>
-    </nav>
-  </div>
+<div id="gate">
+  <form id="gateForm" onsubmit="return false">
+    <h1>심해 애민어짐</h1>
+    <p>바닷속 헬스장에서 다 같이 애민어를 키우는 곳.<br>숨은 각자 참는다.</p>
+    <input id="name" type="text" maxlength="12" placeholder="닉네임 (비우면 지어 줌)" autocomplete="off" enterkeyhint="go">
+    <button id="enter" type="submit">입장</button>
+  </form>
 </div>
+<div id="nowebgl" hidden><p>이 브라우저에서는 3D 화면을 띄울 수 없어요.<br>크롬이나 사파리 최신 버전으로 열어 주세요.</p></div>
 
-<script src="shared.js"></script>
-<script>
-const faces = [];
-PHOTOS.forEach((p, i) => {
-  const d = document.createElement("button"); d.type = "button"; d.className = "face"; d.setAttribute("aria-label", p.t);
-  d.style.animationDelay = 0.4 + i * 0.05 + "s";
-  d.addEventListener("click", () => poke(d, p));
-  $("faces").append(d); faces.push(d);
-  faceBg(d, p, 46, 46, { pad: 0.05 });
-});
-setInterval(() => {
-  const f = pickOne(faces); if (f.classList.contains("boing")) return;
-  f.classList.remove("hop"); void f.offsetWidth; f.style.animationDelay = "0s"; f.classList.add("hop");
-}, 900);
+<div id="hud" hidden>
+  <div class="card" id="petCard"><div id="petName"></div><div id="petCount"></div><div class="bar"><i id="petBar"></i></div></div>
+  <div class="card"><div id="online"></div><div id="mode" hidden>혼자 모드</div></div>
+</div>
+<button id="prompt" type="button" hidden></button>
+<div id="stick" hidden><i></i></div>
+<div id="turns" hidden><button id="turnL" type="button" aria-label="왼쪽으로 돌기">↺</button><button id="turnR" type="button" aria-label="오른쪽으로 돌기">↻</button></div>
+<p id="help">WASD 걷기 · Q E 또는 끌어서 둘러보기 · 붉은 문 앞에서 스페이스</p>
+<p id="toast" role="status"></p>
+<div id="flash"></div>
 
-// 얼굴을 누르면 별명 말풍선
-function poke(el, p) {
-  el.classList.remove("hop", "boing"); void el.offsetWidth; el.style.animationDelay = "0s"; el.classList.add("boing");
-  setTimeout(() => el.classList.remove("boing"), 500);
-  document.querySelectorAll(".bubble").forEach((b) => b.remove());
-  const r = el.getBoundingClientRect(), b = document.createElement("div");
-  b.className = "bubble"; b.textContent = p.t;
-  b.style.left = Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2)) + "px"; b.style.top = r.top - 10 + "px";
-  document.body.append(b); setTimeout(() => b.remove(), 1400);
-  FX.burst(r.left + r.width / 2, r.top + r.height / 2, 18);
-}
-addEventListener("scroll", () => document.querySelectorAll(".bubble").forEach((b) => b.remove()), { passive: true });
+<p id="chant" hidden></p>
+<div id="panel"></div>
 
-document.querySelectorAll(".rec").forEach((el) => {
-  const v = Best.get(el.dataset.best); if (v) el.textContent = `최고 ${v}${el.dataset.unit}`;
-});
-
-const sh = shuffle(PHOTOS);
-function paintArt() {
-  const a = $("vsA"), b = $("vsB");
-  a.style.backgroundImage = `url("${sh[0].src}")`; a.style.backgroundSize = "cover"; a.style.backgroundPosition = "center";
-  b.style.backgroundImage = `url("${sh[1].src}")`; b.style.backgroundSize = "cover"; b.style.backgroundPosition = "center";
-  [...$("artMole").children].forEach((d, i) => faceBg(d, sh[2 + i], d.offsetWidth, d.offsetWidth, { pad: 0.05 }));
-  const z = $("artZoom"); z.style.backgroundImage = `url("${sh[8].src}")`; z.style.backgroundSize = "cover"; z.style.backgroundPosition = "center 35%";
-  [...$("artRun").children].forEach((d, i) => faceBg(d, sh[9 + i], 48, 48, { pad: 0.05 }));
-  const m = $("artMug"); faceBg(m, sh[11], m.offsetWidth, m.offsetHeight, { pad: 0.35 });
-  const me = $("artMeme"); me.style.backgroundImage = `url("${sh[12].src}")`;
-  paintSlot();
-}
-// 슬롯 그림은 계속 돌아감
-function paintSlot() {
-  const slot = $("artSlot"), w = slot.clientWidth, h = slot.clientHeight;
-  [...slot.children].forEach((d, i) => faceBg(d, pickOne(PHOTOS), w, h / 3, { strip: i, strips: 3, pad: 0.06 }));
-}
-// 닮은 수감자 그림은 물음표 뒤에서 얼굴이 바뀜
-function paintWho() { const w = $("artWho"); faceBg(w, pickOne(PHOTOS), w.clientWidth, w.clientHeight, { pad: 0.05 }); }
-paintArt(); paintWho();
-if (!REDUCE) { setInterval(paintSlot, 900); setInterval(paintWho, 400); }
-addEventListener("resize", paintArt);
-</script>
+<script type="module" src="js/main.js"></script>
 <script src="music.js"></script>
 </body>
 </html>

@@ -1,0 +1,29 @@
+{
+  "rules": {
+    ".read": true,
+    "pet": {
+      "total": {
+        ".write": "auth != null && newData.exists()",
+        ".validate": "newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 30"
+      }
+    },
+    "players": {
+      "$id": {
+        ".write": "auth != null && auth.uid === $id",
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 12"
+      }
+    },
+    "rooms": {
+      "mugung": {
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['round', 'startAt', 'seed'])",
+        "round": { ".validate": "newData.isNumber()" },
+        "startAt": { ".validate": "newData.isNumber()" },
+        "seed": { ".validate": "newData.isNumber()" },
+        "winner": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "winnerName": { ".validate": "newData.isString() && newData.val().length <= 12" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
