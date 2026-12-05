@@ -15,6 +15,7 @@ const LIMIT = 90000;      // 한 판은 길어도 90초. 그때까지 못 온 �
 export default {
   id: "mugung",
   title: "애민어 꽃이 피었습니다",
+  hidePet: true, // 이 게임은 순위만 겨룬다. 하는 동안에는 화면 위의 애민어 근성 표시를 숨긴다
   mount(ctx) {
     const { net, player, world } = ctx;
     let state = { round: 0, startAt: 0, seed: 1 };

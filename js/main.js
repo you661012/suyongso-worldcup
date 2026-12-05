@@ -5,8 +5,9 @@ import { createInput, createPlayer, createRemote } from "./player.js";
 import { createNet } from "./net.js";
 import { STAGES, stageOf, nextAt } from "./pet.js";
 import mugung from "./games/mugung.js";
+import quest from "./games/quest.js";
 
-const GAMES = [mugung]; // 방 안에서 하는 게임들. 새 게임은 여기에 추가한다.
+const GAMES = [mugung, quest]; // 방 안에서 하는 게임들. 새 게임은 여기에 추가한다.
 const NAMES = ["3대 500 장어", "득근 동자", "단백질 도둑", "로우로우 장인", "덤벨 수집가", "천수근음 제자", "스쿼트 보살", "닭가슴살 법사"];
 const COLORS = [0xa3261f, 0x2f6fb5, 0x3c8d5a, 0xd08a2e, 0x7a4fb0, 0x2b2b2b, 0xc4577a, 0x3aa6a6];
 const $ = (id) => document.getElementById(id);
@@ -112,7 +113,7 @@ async function enter() {
     $("petCount").textContent = next ? `근성 ${total.toLocaleString()} / ${next.toLocaleString()}` : `근성 ${total.toLocaleString()}`;
     $("petBar").style.width = next ? ((total - STAGES[s].at) / (next - STAGES[s].at)) * 100 + "%" : "100%";
     if (s !== stage) {
-      world.setPet(STAGES[s]);
+      world.setPet(s, stage !== null && s > stage);
       if (stage !== null && s > stage) { // 처음 들어왔을 때는 조용히, 자랐을 때만 알린다
         toast(`애민어가 「${STAGES[s].name}」(으)로 자랐다!`);
         flash("");
@@ -124,7 +125,7 @@ async function enter() {
   // ----- 게임 -----
   // 게임은 입장하자마자 켜 두고, 문 앞에서 "참가하기"를 누르면 그 게임의 경기장(별도의 공간)으로 옮겨 가 선수가 된다.
   const ctx = {
-    net, id: net.id, name, me, player, world, toast, flash,
+    net, id: net.id, name, me, player, world, scene, camera, toast, flash,
     panel: $("panel"),
     membersOf,
     onPlayers(cb) { playerSubs.add(cb); cb(); return () => playerSubs.delete(cb); },
@@ -141,6 +142,7 @@ async function enter() {
   let sendIn = 0, sent = "";
   tick = (dt) => {
     for (const g of games.values()) g.update(dt);
+    $("petCard").style.visibility = GAMES.some((g) => g.hidePet && games.get(g.id).joined) ? "hidden" : "visible";
     player.update(dt, input, camera, world);
     for (const r of remotes.values()) r.update(dt);
 

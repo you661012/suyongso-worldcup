@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gothic+A1:wght@400;700&display=swap">
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 <style>
 /* 심해 헬스장 톤: 깊은 바다색 바탕, 형광 연두(헬스장 현수막 색)는 애민어와 중요한 버튼에만. */
 :root {
@@ -88,7 +88,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
   .p-box { gap: 6px; padding: 8px; }
   .p-box h2 { display: none; }
   .p-row { grid-template-columns: 1fr 1fr; }
-  .roster { max-height: 78px; overflow: hidden; }
+  .roster { max-height: 104px; overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 </style>
@@ -107,7 +107,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outl
 <div id="nowebgl" hidden><p>이 브라우저에서는 3D 화면을 띄울 수 없어요.<br>크롬이나 사파리 최신 버전으로 열어 주세요.</p></div>
 
 <div id="hud" hidden>
-  <div class="card"><div id="petName"></div><div id="petCount"></div><div class="bar"><i id="petBar"></i></div></div>
+  <div class="card" id="petCard"><div id="petName"></div><div id="petCount"></div><div class="bar"><i id="petBar"></i></div></div>
   <div class="card"><div id="online"></div><div id="mode" hidden>혼자 모드</div></div>
 </div>
 <button id="prompt" type="button" hidden></button>

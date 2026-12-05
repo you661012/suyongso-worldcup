@@ -3,7 +3,11 @@
 // 사진 속 물건들(덤벨 거치대, 빨간 파워랙, 회색 운동 기구, 러닝머신, 형광 이벤트 현수막)을 놓았다.
 import * as THREE from "three";
 import { makeLabel } from "./label.js";
+import { RED, NEON, STEEL, IRON, YELLOW, lam, glow, add, place, paint } from "./build.js";
+import { makeDumbbellRack, makePowerRack, makeMachine, makeTreadmill } from "./gym.js";
 import { makeWatcher } from "./watcher.js";
+import { makePetModel } from "./pet-model.js";
+import { STAGES } from "./pet.js";
 
 export const ROOM = { halfW: 16, halfD: 24 };  // 매트 크기의 절반(미터). 매트는 가로 32m × 세로 48m
 export const ARENA = { x: 160, halfW: 12 };    // 경기장: 게임에 참가한 사람만 옮겨 가는 별도의 공간. 로비에서 멀어서 물안개에 가려 서로 안 보인다
@@ -13,28 +17,11 @@ export const FINISH_Z = 6.5;                   // 결승선. 술래 바로 앞
 // 게임에 참가하는 문. id는 js/games 안의 게임과 짝이 맞는다.
 export const ZONES = [
   { id: "mugung", title: "애민어 꽃이 피었습니다", x: -4.5, z: 10, img: "img/watcher.png" },
+  { id: "quest", title: "애민어 수련장", x: 4.5, z: 10, img: "img/aemineo.png" },
 ];
 export const ZONE_RADIUS = 2.2;
 
-const RED = 0xd3261f, NEON = 0xd7f23a, STEEL = 0x8d949b, IRON = 0x1d1f23, YELLOW = 0xf2c230, MACHINE = 0xc9ccd0, SEAT = 0x8a3b3b;
 const loader = new THREE.TextureLoader();
-const lam = (color, flat = false) => new THREE.MeshLambertMaterial({ color, flatShading: flat });
-const glow = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity === 1 });
-
-// 도형 하나를 만들어 부모에 붙인다
-function add(parent, geo, material, x = 0, y = 0, z = 0) {
-  const m = new THREE.Mesh(geo, material);
-  m.position.set(x, y, z);
-  parent.add(m);
-  return m;
-}
-// 묶음 하나를 만들어 자리에 놓는다
-function place(scene, x, z, ry = 0) {
-  const g = new THREE.Group();
-  g.position.set(x, 0, z); g.rotation.y = ry;
-  scene.add(g);
-  return g;
-}
 
 // 사진 판. 사진을 못 불러오면 회색으로 남는다. h: 세로 크기, maxW: 가로가 이보다 넓으면 통째로 줄인다.
 function board(src, h, maxW = Infinity, frame = NEON) {
@@ -51,18 +38,6 @@ function board(src, h, maxW = Infinity, frame = NEON) {
   mesh.scale.set(Math.min(h * 0.75, maxW), h, 1);
   mesh.setImage(src);
   return mesh;
-}
-
-// 캔버스에 그림을 그려 무늬로 쓴다. 글꼴이 늦게 불러와지면 한 번 더 그린다.
-function paint(w, h, draw) {
-  const cv = document.createElement("canvas");
-  cv.width = w; cv.height = h;
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const redraw = () => { draw(cv.getContext("2d"), w, h); tex.needsUpdate = true; };
-  redraw();
-  document.fonts?.load('40px "Black Han Sans"').then(redraw, () => {});
-  return tex;
 }
 
 // ---------- 바다 ----------
@@ -192,60 +167,26 @@ function buildGym(scene, obstacles) {
   const mat = add(scene, new THREE.PlaneGeometry(W * 2 + 1.4, D * 2 + 1.4), new THREE.MeshLambertMaterial({ map: rubber }));
   mat.rotation.x = -Math.PI / 2;
 
-  // 덤벨 거치대: 2단 선반에 노란 마개가 달린 검은 덤벨이 줄지어 있다
-  const headGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.5, 14), capGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.52, 10);
-  headGeo.rotateX(Math.PI / 2); capGeo.rotateX(Math.PI / 2);
-  const dumbbellRack = (x, z, ry) => {
-    const g = place(scene, x, z, ry);
-    for (const sx of [-3.4, 3.4]) add(g, new THREE.BoxGeometry(0.12, 1.5, 0.6), lam(STEEL), sx, 0.75, 0);
-    [0.62, 1.22].forEach((y, tier) => {
-      const shelf = add(g, new THREE.BoxGeometry(6.9, 0.08, 0.55), lam(STEEL), 0, y, tier ? -0.1 : 0.1);
-      shelf.rotation.x = 0.25;
-      for (let i = 0; i < 8; i++) {
-        const s = 0.75 + i * 0.05 + tier * 0.1, dx = -3 + i * 0.86;
-        const head = add(g, headGeo, lam(IRON), dx, y + 0.24, tier ? -0.1 : 0.1); head.scale.set(s, s, 1);
-        const cap = add(g, capGeo, lam(YELLOW), dx, y + 0.24, tier ? -0.1 : 0.1); cap.scale.set(s, s, 1);
-      }
-    });
-    obstacles.push({ x, z: z - 2, r: 1.3 }, { x, z: z + 2, r: 1.3 }, { x, z, r: 1.3 });
-  };
-  dumbbellRack(-W + 1, 16, Math.PI / 2); dumbbellRack(W - 1, 16, -Math.PI / 2);
-  dumbbellRack(-W + 1, -3, Math.PI / 2); dumbbellRack(W - 1, -3, -Math.PI / 2);
-
-  // 빨간 파워랙: 네 기둥과 들보, 바벨
-  const powerRack = (x, z, ry) => {
-    const g = place(scene, x, z, ry), red = lam(RED);
-    for (const sx of [-0.9, 0.9]) for (const sz of [-0.8, 0.8]) add(g, new THREE.BoxGeometry(0.16, 3.2, 0.16), red, sx, 1.6, sz);
-    for (const sz of [-0.8, 0.8]) add(g, new THREE.BoxGeometry(1.96, 0.16, 0.16), red, 0, 3.12, sz);
-    for (const sx of [-0.9, 0.9]) add(g, new THREE.BoxGeometry(0.16, 0.16, 1.76), red, sx, 3.12, 0);
-    const bar = add(g, new THREE.CylinderGeometry(0.04, 0.04, 3, 8), lam(STEEL), 0, 1.5, 0.8); bar.rotation.z = Math.PI / 2;
-    for (const sx of [-1.25, 1.25]) { const p = add(g, new THREE.CylinderGeometry(0.42, 0.42, 0.16, 18), lam(IRON), sx, 1.5, 0.8); p.rotation.z = Math.PI / 2; }
-    obstacles.push({ x, z, r: 1.5 });
-  };
-  powerRack(-11, -7.2, 0); powerRack(11, -7.2, 0);
-
-  // 회색 운동 기구: 몸통에 노란 상표, 자주색 안장, 손잡이
-  const machine = (x, z, ry) => {
-    const g = place(scene, x, z, ry);
-    add(g, new THREE.BoxGeometry(1.15, 2, 0.5), lam(MACHINE), 0, 1, -0.5);
-    add(g, new THREE.BoxGeometry(0.75, 0.17, 0.03), lam(YELLOW), 0, 1.72, -0.24);
-    add(g, new THREE.BoxGeometry(0.14, 1.1, 0.03), lam(IRON), 0.3, 0.95, -0.24); // 무게 눈금
-    add(g, new THREE.CylinderGeometry(0.06, 0.06, 0.5, 8), lam(STEEL), 0, 0.25, 0.4);
-    add(g, new THREE.CylinderGeometry(0.3, 0.26, 0.16, 16), lam(SEAT), 0, 0.56, 0.4);
-    for (const sx of [-0.45, 0.45]) { const arm = add(g, new THREE.CylinderGeometry(0.05, 0.05, 1.2, 8), lam(MACHINE), sx, 1.05, 0.05); arm.rotation.x = 0.9; }
-    obstacles.push({ x, z, r: 1 });
-  };
-  machine(-W + 1.4, 5, Math.PI / 2); machine(-W + 1.4, 8.4, Math.PI / 2); machine(W - 1.4, 5, -Math.PI / 2); machine(W - 1.4, 8.4, -Math.PI / 2);
-
-  // 러닝머신 한 줄: 검은 몸체에 빨간 옆띠, 초록 화면
-  for (let i = 0; i < 6; i++) {
-    const g = place(scene, -6.5 + i * 2.6, -10.4);
-    add(g, new THREE.BoxGeometry(0.95, 0.24, 2.1), lam(IRON), 0, 0.12, 0);
-    for (const sx of [-0.52, 0.52]) add(g, new THREE.BoxGeometry(0.1, 0.16, 2.1), lam(RED), sx, 0.2, 0);
-    for (const sx of [-0.45, 0.45]) { const up = add(g, new THREE.CylinderGeometry(0.04, 0.04, 1.4, 6), lam(STEEL), sx, 0.85, -0.8); up.rotation.x = -0.2; }
-    add(g, new THREE.BoxGeometry(1, 0.5, 0.12), lam(IRON), 0, 1.6, -0.95);
-    add(g, new THREE.PlaneGeometry(0.7, 0.32), glow(0x4dff9a), 0, 1.6, -0.88);
+  // 헬스장 기구들 (모양은 gym.js): [만드는 함수, x, z, 바라보는 방향, 장애물 원들(기구 기준 x, z, 반지름)]
+  const gear = [
+    [makeDumbbellRack, -W + 1, 16, Math.PI / 2, [[-2, 0, 1.3], [0, 0, 1.3], [2, 0, 1.3]]],
+    [makeDumbbellRack, W - 1, 16, -Math.PI / 2, [[-2, 0, 1.3], [0, 0, 1.3], [2, 0, 1.3]]],
+    [makeDumbbellRack, -W + 1, -3, Math.PI / 2, [[-2, 0, 1.3], [0, 0, 1.3], [2, 0, 1.3]]],
+    [makeDumbbellRack, W - 1, -3, -Math.PI / 2, [[-2, 0, 1.3], [0, 0, 1.3], [2, 0, 1.3]]],
+    [makePowerRack, -11, -7.2, 0, [[0, 0, 1.6]]],
+    [makePowerRack, 11, -7.2, 0, [[0, 0, 1.6]]],
+    [makeMachine, -W + 1.4, 5, Math.PI / 2, [[0, 0, 1.1]]],
+    [makeMachine, -W + 1.4, 8.4, Math.PI / 2, [[0, 0, 1.1]]],
+    [makeMachine, W - 1.4, 5, -Math.PI / 2, [[0, 0, 1.1]]],
+    [makeMachine, W - 1.4, 8.4, -Math.PI / 2, [[0, 0, 1.1]]],
+  ];
+  for (const [make, x, z, ry, blocks] of gear) {
+    place(scene, x, z, ry).add(make());
+    const sin = Math.sin(ry), cos = Math.cos(ry);
+    for (const [bx, bz, r] of blocks) obstacles.push({ x: x + bx * cos + bz * sin, z: z - bx * sin + bz * cos, r });
   }
+  // 러닝머신 한 줄
+  for (let i = 0; i < 6; i++) place(scene, -6.5 + i * 2.6, -10.4).add(makeTreadmill());
 
   // 뒤쪽 거울 벽과 형광 이벤트 현수막
   add(scene, new THREE.PlaneGeometry(W * 2 + 2, 6.5), glow(0x9fdcec, 0.28), 0, 3.25, -12.4);
@@ -342,10 +283,11 @@ export function buildWorld(scene) {
   add(scene, new THREE.CylinderGeometry(2.2, 2.2, 0.3, 36), lam(0x2b2e34), 0, 0.47, 0);
   add(scene, new THREE.CylinderGeometry(1.1, 1.1, 0.34, 24), lam(YELLOW), 0, 0.49, 0);
   obstacles.push({ x: 0, z: 0, r: 2.9 });
-  const pet = board("img/pet1.jpg", 3, 4.2);
-  pet.position.y = 2.5; scene.add(pet);
+  const pet = makePetModel();
+  pet.group.position.y = 0.66; scene.add(pet.group); // 단상 위
+  pet.setStage(0); // 입장 전에도 보이게. 실제 단계는 연결된 뒤 setPet으로 온다
   const petName = makeLabel("아기 애민어", { height: 0.5, color: "#d7f23a" });
-  petName.position.y = 4.4; scene.add(petName);
+  petName.position.y = 4.6; scene.add(petName);
   const halo = new THREE.PointLight(0xe4fbff, 40, 18);
   halo.position.set(0, 6, 2); scene.add(halo);
 
@@ -415,14 +357,16 @@ export function buildWorld(scene) {
     // 내가 있는 공간을 바꾼다: "lobby" 또는 게임 id
     setArea(id) { area = AREAS[id]; sea.near.position.x = area.x; },
     zones,
-    setPet(stage) { pet.setImage(stage.img); petName.setText(stage.name); },
+    // i: 단계 번호. grew가 true면 진화 연출을 한다
+    setPet(i, grew) { pet.setStage(i, grew); petName.setText(STAGES[i].name); petName.position.y = 0.66 + pet.top + 0.7; },
+    // 게임이 자기 공간을 등록한다: { x, bounds, obstacles, cam }
+    addArea(id, info) { AREAS[id] = info; },
     startVideo() { video.play().catch(() => {}); },
     // true: 술래가 노려본다 / false: 등을 돌린다 / null: 평소
     setWatching(w) { watching = w; },
     update(dt, camera) {
       t += dt;
-      pet.rotation.y = Math.atan2(camera.position.x - pet.position.x, camera.position.z - pet.position.z);
-      pet.position.y = 2.5 + Math.sin(t * 1.5) * 0.08; // 물속이라 둥실
+      pet.update(dt, t, camera);
       watcher.update(dt, watching, t);
       glare.intensity = watching === true ? 140 : 0;
       sea.update(dt, t);
